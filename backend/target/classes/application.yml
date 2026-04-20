@@ -1,0 +1,23 @@
+﻿server:
+  port: 8080
+
+spring:
+  application:
+    name: sensor-flood-backend
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+sensor-flood:
+  mqtt:
+    broker-uri: tcp://broker.emqx.io:1883
+    sensor-topic: sensor/flood_earthquake
+    command-topic: sensor/flood_earthquake/commands
+    client-id-prefix: sensor-flood-server
+    device-id: esp32-node-01
+  alert:
+    warning-threshold: 2000
+    flood-threshold: 2500
+  history:
+    max-readings: 120
+    max-alerts: 40

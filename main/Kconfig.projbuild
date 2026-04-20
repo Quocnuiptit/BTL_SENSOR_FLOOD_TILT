@@ -1,0 +1,33 @@
+menu "Flood & Earthquake Sensor Config"
+
+    config WIFI_SSID
+        string "WiFi SSID"
+        default "your_wifi_ssid"
+        help
+            Wi-Fi SSID for STA mode.
+
+    config WIFI_PASSWORD
+        string "WiFi Password"
+        default "your_wifi_password"
+        help
+            Wi-Fi password for STA mode.
+
+    config MQTT_BROKER_URI
+        string "MQTT Broker URI"
+        default "mqtt://broker.emqx.io"
+        help
+            MQTT broker URI used by ESP-IDF MQTT client.
+
+    config MQTT_TOPIC_SENSOR
+        string "MQTT Topic for sensor data"
+        default "sensor/flood_earthquake"
+        help
+            MQTT topic used to publish sensor telemetry.
+
+    config MQTT_TOPIC_COMMAND
+        string "MQTT Topic for remote commands"
+        default "sensor/flood_earthquake/commands"
+        help
+            MQTT topic used to receive threshold updates from backend/app.
+
+endmenu

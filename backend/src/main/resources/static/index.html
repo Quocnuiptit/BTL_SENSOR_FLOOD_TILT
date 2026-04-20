@@ -1,0 +1,153 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensor Flood TLIT Dashboard</title>
+    <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="page-shell">
+    <header class="hero">
+        <div>
+            <p class="eyebrow">TLIT Disaster Monitor</p>
+            <h1>Flood and vibration monitoring dashboard</h1>
+            <p class="hero-copy">
+                Java backend receives MQTT data from ESP32, normalizes alerts, and exposes a live operations dashboard.
+            </p>
+        </div>
+        <div class="hero-panel">
+            <div class="label">Current alert level</div>
+            <div id="heroAlert" class="hero-alert">NORMAL</div>
+            <div id="heroMeta" class="hero-meta">Loading data...</div>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <section class="panel stats-panel">
+            <div class="panel-head">
+                <h2>Live status</h2>
+                <span id="mqttBadge" class="badge">MQTT</span>
+            </div>
+            <div class="stats-grid">
+                <article class="metric-card">
+                    <span class="metric-label">Device</span>
+                    <strong id="deviceId">-</strong>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Water ADC</span>
+                    <strong id="waterLevel">-</strong>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Earthquake</span>
+                    <strong id="quakeState">-</strong>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Flood</span>
+                    <strong id="floodState">-</strong>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Total readings</span>
+                    <strong id="totalReadings">0</strong>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Total alerts</span>
+                    <strong id="totalAlerts">0</strong>
+                </article>
+            </div>
+
+            <div class="gauge-wrap">
+                <div class="gauge-head">
+                    <span>Water range</span>
+                    <span id="waterGaugeValue">0 / 4095</span>
+                </div>
+                <div class="gauge-track">
+                    <div id="waterGaugeFill" class="gauge-fill"></div>
+                    <div id="warningMarker" class="gauge-marker marker-warning"></div>
+                    <div id="floodMarker" class="gauge-marker marker-flood"></div>
+                </div>
+                <div class="threshold-row">
+                    <span id="warningThresholdLabel">Warning: -</span>
+                    <span id="floodThresholdLabel">Flood: -</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Runtime config</h2>
+                <span class="panel-note">Can publish back to MQTT</span>
+            </div>
+            <form id="configForm" class="config-form">
+                <label>
+                    <span>Device ID</span>
+                    <input id="cfgDeviceId" name="deviceId" type="text" required>
+                </label>
+                <label>
+                    <span>Broker URI</span>
+                    <input id="cfgBrokerUri" name="brokerUri" type="text" required>
+                </label>
+                <label>
+                    <span>Sensor topic</span>
+                    <input id="cfgSensorTopic" name="sensorTopic" type="text" required>
+                </label>
+                <label>
+                    <span>Command topic</span>
+                    <input id="cfgCommandTopic" name="commandTopic" type="text" required>
+                </label>
+                <label>
+                    <span>Warning threshold</span>
+                    <input id="cfgWarningThreshold" name="warningThreshold" type="number" min="0" required>
+                </label>
+                <label>
+                    <span>Flood threshold</span>
+                    <input id="cfgFloodThreshold" name="floodThreshold" type="number" min="1" required>
+                </label>
+                <button type="submit" class="primary-button">Save config</button>
+            </form>
+            <p id="configMessage" class="status-line"></p>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Manual test ingest</h2>
+                <span class="panel-note">Useful when hardware is offline</span>
+            </div>
+            <form id="ingestForm" class="config-form">
+                <label>
+                    <span>Water level</span>
+                    <input id="manualWater" type="number" min="0" max="4095" value="1800" required>
+                </label>
+                <label>
+                    <span>Earthquake</span>
+                    <select id="manualQuake">
+                        <option value="false">false</option>
+                        <option value="true">true</option>
+                    </select>
+                </label>
+                <button type="submit" class="ghost-button">Send sample telemetry</button>
+            </form>
+            <p id="manualMessage" class="status-line"></p>
+        </section>
+
+        <section class="panel wide-panel">
+            <div class="panel-head">
+                <h2>Telemetry history</h2>
+                <span id="lastUpdated">No data yet</span>
+            </div>
+            <div id="readingsTable" class="table-shell"></div>
+        </section>
+
+        <section class="panel wide-panel">
+            <div class="panel-head">
+                <h2>Recent alerts</h2>
+                <span class="panel-note">Only non-NORMAL events</span>
+            </div>
+            <div id="alertsList" class="alerts-list"></div>
+        </section>
+    </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
