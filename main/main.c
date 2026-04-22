@@ -6,6 +6,7 @@
 #include "sensors.h"
 #include "app_mqtt.h"
 #include "buzzer.h"
+#include "HC-SR04.h" // THÊM THƯ VIỆN HC-SR04
 
 static const char *TAG = "MAIN";
 
@@ -21,15 +22,20 @@ static void main_task(void *pvParameters)
     while (1) {
         bool is_earthquake = check_earthquake_status();
         int water_level = read_water_level();
-        int flood_threshold = sensors_get_flood_threshold();
+        int flood_threshold = sensors_get_flood_threshold();    
         bool is_flood = (water_level > flood_threshold);
+        
+        // THÊM DÒNG NÀY: Đọc khoảng cách từ HC-SR04
+        float distance = hcsr04_read_distance();
 
-        ESP_LOGI(TAG, "[Loop %d] Earthquake=%s Water=%d Flood=%s Threshold=%d",
+        // CẬP NHẬT LOG: In thêm giá trị distance ra terminal để dễ debug
+        ESP_LOGI(TAG, "[Loop %d] Earthquake=%s Water=%d Flood=%s Threshold=%d Distance=%.2fcm",
                  loop_count,
                  is_earthquake ? "YES" : "NO",
                  water_level,
                  is_flood ? "YES" : "NO",
-                 flood_threshold);
+                 flood_threshold,
+                 distance);
 
         if (is_earthquake || is_flood) {
             buzzer_toggle();
@@ -40,7 +46,8 @@ static void main_task(void *pvParameters)
 
         loop_count++;
         if (loop_count >= MQTT_PUBLISH_INTERVAL) {
-            mqtt_publish_data(water_level, is_earthquake);
+            // CẬP NHẬT HÀM: Gửi thêm distance lên MQTT
+            mqtt_publish_data(water_level, is_earthquake, distance);
             loop_count = 0;
         }
 
@@ -55,6 +62,8 @@ void app_main(void)
     sensors_init();
     buzzer_init();
     app_mqtt_init();
+    hcsr04_init(); // THÊM DÒNG NÀY: Khởi tạo cảm biến siêu âm
+    
     sensors_load_thresholds();
 
     xTaskCreate(

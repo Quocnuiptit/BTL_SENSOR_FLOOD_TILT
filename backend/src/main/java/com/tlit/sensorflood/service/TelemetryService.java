@@ -51,8 +51,7 @@ public class TelemetryService {
                 flood,
                 alertLevel,
                 recordedAt,
-                sourceTopic
-        );
+                sourceTopic);
 
         synchronized (this) {
             readings.addFirst(reading);
@@ -108,8 +107,7 @@ public class TelemetryService {
                 totalAlerts.get(),
                 overallLevel == AlertLevel.NORMAL ? 0 : 1,
                 mqttConnected,
-                lastUpdated
-        );
+                lastUpdated);
     }
 
     private static void trimToSize(Deque<TelemetryReading> deque, int maxSize) {

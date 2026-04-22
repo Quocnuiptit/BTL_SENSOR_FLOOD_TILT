@@ -14,7 +14,9 @@ extern "C" {
 #define MQTT_TOPIC_COMMAND   CONFIG_MQTT_TOPIC_COMMAND
 
 void app_mqtt_init(void);
-bool mqtt_publish_data(int water_val, bool is_earthquake);
+
+// CẬP NHẬT: Thêm tham số float distance
+bool mqtt_publish_data(int water_val, bool is_earthquake, float distance);
 
 #ifdef __cplusplus
 }

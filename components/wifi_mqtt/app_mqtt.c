@@ -178,7 +178,15 @@ void app_mqtt_init(void)
     ESP_LOGI(TAG, "MQTT client started -> %s", MQTT_BROKER_URI);
 }
 
-bool mqtt_publish_data(int water_val, bool is_earthquake)
+// ... (Các phần ở trên giữ nguyên) ...
+
+// CẬP NHẬT HÀM NÀY: Thêm tham số distance
+// ... (Các hàm khởi tạo WiFi và MQTT giữ nguyên) ...
+
+// ... (Các phần ở trên giữ nguyên) ...
+
+// CẬP NHẬT HÀM NÀY: Thêm tham số distance
+bool mqtt_publish_data(int water_val, bool is_earthquake, float distance)
 {
     if (s_mqtt_client == NULL || !s_mqtt_connected) {
         ESP_LOGW(TAG, "MQTT not connected, skip publish");
@@ -190,8 +198,10 @@ bool mqtt_publish_data(int water_val, bool is_earthquake)
         return false;
     }
 
+    // Đóng gói dữ liệu vào JSON
     cJSON_AddNumberToObject(root, "water", water_val);
     cJSON_AddBoolToObject(root, "quake", is_earthquake);
+    cJSON_AddNumberToObject(root, "distance", distance); // THÊM DÒNG NÀY
 
     char *json_str = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
@@ -212,4 +222,4 @@ bool mqtt_publish_data(int water_val, bool is_earthquake)
     free(json_str);
 
     return (msg_id >= 0);
-}
+}   
