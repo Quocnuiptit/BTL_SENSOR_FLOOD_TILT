@@ -22,16 +22,25 @@ public class ThresholdController {
     @Autowired
     private MqttSubscriberService mqttService;
 
+    // HÀM MỚI: API lấy ngưỡng hiện tại để hiển thị "VD: ..." trên Web
+    @GetMapping
+    public Map<String, Object> getCurrentThresholds() {
+        SensorThreshold water = repository.findBySensorType("water").orElse(new SensorThreshold());
+        SensorThreshold dist = repository.findBySensorType("distance").orElse(new SensorThreshold());
+
+        return Map.of(
+                "waterMax", water.getMaxValue() != null ? water.getMaxValue() : 0,
+                "distMin", dist.getMinValue() != null ? dist.getMinValue() : 0,
+                "distMax", dist.getMaxValue() != null ? dist.getMaxValue() : 0);
+    }
+
     @PutMapping("/{type}")
     public SensorThreshold update(@PathVariable String type, @RequestBody SensorThreshold dto) {
-        // Nếu tìm thấy thì lấy ra, nếu CHƯA CÓ thì tự động tạo mới (Tránh lỗi 500)
         SensorThreshold existing = repository.findBySensorType(type).orElse(new SensorThreshold());
 
-        existing.setSensorType(type); // Đảm bảo gán đúng loại (water hoặc distance)
+        existing.setSensorType(type);
         existing.setMaxValue(dto.getMaxValue());
 
-        // Nếu Frontend có gửi minValue (như distance) thì cập nhật, không thì giữ
-        // nguyên/mặc định 0
         if (dto.getMinValue() != null) {
             existing.setMinValue(dto.getMinValue());
         } else if (existing.getMinValue() == null) {
@@ -42,25 +51,17 @@ public class ThresholdController {
         existing.setUpdatedAt(OffsetDateTime.now());
 
         SensorThreshold saved = repository.save(existing);
-
-        // Cố gắng đồng bộ xuống ESP32
         publishToEsp();
-
         return saved;
     }
 
     private void publishToEsp() {
         try {
-            // Lấy an toàn cả 2 ngưỡng, nếu chưa có thì gán giá trị mặc định để tránh lỗi
-            // 500
             SensorThreshold water = repository.findBySensorType("water").orElse(null);
             SensorThreshold dist = repository.findBySensorType("distance").orElse(null);
 
-            // Nếu DB bị thiếu 1 trong 2, không đồng bộ để tránh gửi dữ liệu sai xuống ESP32
-            if (water == null || dist == null) {
-                System.out.println("⚠️ Cảnh báo: Thiếu dữ liệu water hoặc distance trong DB, tạm dừng đồng bộ MQTT.");
+            if (water == null || dist == null)
                 return;
-            }
 
             var config = Map.of(
                     "waterMax", water.getMaxValue(),

@@ -5,80 +5,165 @@
         <title>Dashboard Cảnh Báo Lũ & Rung Chấn</title>
         <style>
         body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
-        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; max-width: 600px; margin: 0 auto 20px auto; }
-        h2 { border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; color: #1d4ed8; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2 { border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; color: #1d4ed8; margin-top: 0; }
         .alert { color: #ef4444; font-weight: bold; animation: blink 1s infinite; }
         @keyframes blink { 50% { opacity: 0.5; } }
+        
         .input-group { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
-        input { padding: 8px; border: 1px solid #ccc; border-radius: 5px; width: 100px; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 5px; width: 120px; }
         button { background: #1d4ed8; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; margin-bottom: 15px; }
         button:hover { background: #1e3a8a; }
+
+        .table-container { max-height: 400px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th { background: #f8fafc; padding: 12px; position: sticky; top: 0; z-index: 1; border-bottom: 2px solid #e5e7eb; color: #475569; }
+        td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+        tr:hover { background-color: #f8fafc; }
     </style>
     </head>
     <body>
 
-        <div class="card">
-            <h2>📊 Dữ liệu Real-time</h2>
-            <p>💧 Mực nước: <strong id="w">0</strong> ml</p>
-            <p>📏 Khoảng cách: <strong id="d">0</strong> cm</p>
-            <p>📳 Trạng thái: <span id="q">Đang theo dõi</span></p>
-        </div>
-
-        <div class="card">
-            <h2>⚙️ Cài đặt Ngưỡng</h2>
-            <p style="font-size: 0.85rem; color: #6b7280;">Lưu thẳng vào Flash
-                thiết bị ESP32.</p>
-
-            <div class="input-group">
-                <label>Mực nước tối đa (ml):</label>
-                <input type="number" id="w-max" placeholder="VD: 150">
+        <div class="container">
+            <div class="card">
+                <h2>📊 Dữ liệu Real-time</h2>
+                <p>💧 Mực nước: <strong id="w">0</strong> ml</p>
+                <p>📏 Khoảng cách: <strong id="d">0</strong> cm</p>
+                <p>📳 Trạng thái: <span id="q">Đang theo dõi</span></p>
             </div>
-            <button onclick="updateThreshold('water')">Cập nhật Ngưỡng
-                Nước</button>
 
-            <div class="input-group">
-                <label>Khoảng cách Min (cm):</label>
-                <input type="number" id="d-min" placeholder="VD: 10.5"
-                    step="0.1">
+            <div class="card">
+                <h2>⚙️ Cài đặt Ngưỡng</h2>
+                <p
+                    style="font-size: 0.85rem; color: #6b7280; margin-top: -10px;">Lưu
+                    thẳng vào Flash thiết bị ESP32.</p>
+
+                <div class="input-group">
+                    <label>Mực nước tối đa (ml):</label>
+                    <input type="number" id="w-max" placeholder="Đang tải...">
+                </div>
+                <button onclick="updateThreshold('water')">Cập nhật Ngưỡng
+                    Nước</button>
+
+                <div class="input-group">
+                    <label>Khoảng cách Min (cm):</label>
+                    <input type="number" id="d-min" placeholder="Đang tải..."
+                        step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Khoảng cách Max (cm):</label>
+                    <input type="number" id="d-max" placeholder="Đang tải..."
+                        step="0.1">
+                </div>
+                <button onclick="updateThreshold('distance')"
+                    style="background: #059669;">Cập nhật Ngưỡng Khoảng
+                    Cách</button>
             </div>
-            <div class="input-group">
-                <label>Khoảng cách Max (cm):</label>
-                <input type="number" id="d-max" placeholder="VD: 50.0"
-                    step="0.1">
+
+            <div class="card">
+                <h2>📜 Lịch sử Dữ liệu (50 dòng mới nhất)</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Nước (ml)</th>
+                                <th>Khoảng cách (cm)</th>
+                                <th>Rung chấn</th>
+                                <th>Cảnh báo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <button onclick="updateThreshold('distance')"
-                style="background: #059669;">Cập nhật Ngưỡng Khoảng
-                Cách</button>
         </div>
 
         <script>
-        const API = "http://localhost:8080/api";
+    const API = "http://localhost:8080/api";
 
-        async function updateThreshold(type) {
-            let bodyData = { isActive: true };
-
-            if (type === 'water') {
-                bodyData.minValue = 0;
-                bodyData.maxValue = parseFloat(document.getElementById('w-max').value);
-            } else if (type === 'distance') {
-                bodyData.minValue = parseFloat(document.getElementById('d-min').value);
-                bodyData.maxValue = parseFloat(document.getElementById('d-max').value);
+    // HÀM MỚI: Lấy ngưỡng hiện tại và hiển thị vào phần Placeholder (VD: ...)
+    async function fetchCurrentThresholds() {
+        try {
+            const res = await fetch(`${API}/thresholds`);
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('w-max').placeholder = " " + data.waterMax;
+                document.getElementById('d-min').placeholder = " " + data.distMin;
+                document.getElementById('d-max').placeholder = " " + data.distMax;
             }
+        } catch (err) {
+            console.error("Lỗi khi tải ngưỡng hiện tại", err);
+        }
+    }
 
-            try {
-                const res = await fetch(`${API}/thresholds/${type}`, {
-                    method: 'PUT',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(bodyData)
-                });
-                if(res.ok) alert(`✅ Cập nhật thành công! Đã gửi lệnh xuống ESP32.`);
-                else alert("❌ Lỗi Server!");
-            } catch (err) {
-                alert("❌ Lỗi kết nối đến Server!");
-            }
+    async function updateThreshold(type) {
+        let bodyData = { isActive: true };
+
+        if (type === 'water') {
+            const wVal = document.getElementById('w-max').value;
+            if(!wVal) { alert("Vui lòng nhập ngưỡng nước!"); return; }
+            bodyData.minValue = 0;
+            bodyData.maxValue = parseFloat(wVal);
+        } else if (type === 'distance') {
+            const dMinVal = document.getElementById('d-min').value;
+            const dMaxVal = document.getElementById('d-max').value;
+            if(!dMinVal || !dMaxVal) { alert("Vui lòng nhập đủ Min và Max!"); return; }
+            bodyData.minValue = parseFloat(dMinVal);
+            bodyData.maxValue = parseFloat(dMaxVal);
         }
 
-        setInterval(async () => {
+        try {
+            const res = await fetch(`${API}/thresholds/${type}`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(bodyData)
+            });
+            if(res.ok) {
+                alert(`✅ Cập nhật thành công! Đã gửi lệnh xuống ESP32.`);
+                // Cập nhật lại số liệu VD: trên màn hình sau khi lưu thành công
+                fetchCurrentThresholds();
+                document.getElementById('w-max').value = '';
+                document.getElementById('d-min').value = '';
+                document.getElementById('d-max').value = '';
+            } else {
+                alert("❌ Lỗi Server!");
+            }
+        } catch (err) {
+            alert("❌ Lỗi kết nối đến Server!");
+        }
+    }
+
+    async function fetchHistory() {
+        try {
+            const res = await fetch(`${API}/sensors/history`);
+            const data = await res.json();
+            
+            const tbody = document.getElementById('history-body');
+            tbody.innerHTML = '';
+
+            data.forEach(row => {
+                const timeString = row.createdAt ? new Date(row.createdAt).toLocaleString('vi-VN') : 'N/A';
+                const quakeStr = row.quake ? `<span style="color: #ef4444; font-weight: bold;">Có</span>` : `<span style="color: #10b981;">Không</span>`;
+                const alertStr = row.isAlert ? `<span style="color: #ef4444; font-weight: bold;">🚨 Báo động</span>` : `<span style="color: #10b981;">Bình thường</span>`;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-size: 0.9rem; color: #64748b;">${timeString}</td>
+                        <td style="font-weight: bold;">${row.water}</td>
+                        <td style="font-weight: bold;">${row.distance}</td>
+                        <td>${quakeStr}</td>
+                        <td>${alertStr}</td>
+                    </tr>
+                `;
+            });
+        } catch (err) { console.error("Lỗi khi tải lịch sử: ", err); }
+    }
+
+    setInterval(async () => {
+        try {
             const res = await fetch(`${API}/sensors`);
             const data = await res.json();
             document.getElementById('w').innerText = data.water;
@@ -92,7 +177,15 @@
                 qEl.innerText = "An toàn";
                 qEl.className = "";
             }
-        }, 2000);
-    </script>
+        } catch (err) {}
+
+        fetchHistory();
+    }, 2000);
+
+    // CHẠY LẦN ĐẦU KHI MỞ TRANG
+    fetchHistory();
+    fetchCurrentThresholds(); // Gọi hàm lấy ngưỡng hiện tại
+</script>
+
     </body>
 </html>
