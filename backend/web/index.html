@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+    <head>
+        <meta charset="UTF-8">
+        <title>Dashboard Cảnh Báo Lũ & Rung Chấn</title>
+        <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; max-width: 600px; margin: 0 auto 20px auto; }
+        h2 { border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; color: #1d4ed8; }
+        .alert { color: #ef4444; font-weight: bold; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        .input-group { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 5px; width: 100px; }
+        button { background: #1d4ed8; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; margin-bottom: 15px; }
+        button:hover { background: #1e3a8a; }
+    </style>
+    </head>
+    <body>
+
+        <div class="card">
+            <h2>📊 Dữ liệu Real-time</h2>
+            <p>💧 Mực nước: <strong id="w">0</strong> ml</p>
+            <p>📏 Khoảng cách: <strong id="d">0</strong> cm</p>
+            <p>📳 Trạng thái: <span id="q">Đang theo dõi</span></p>
+        </div>
+
+        <div class="card">
+            <h2>⚙️ Cài đặt Ngưỡng</h2>
+            <p style="font-size: 0.85rem; color: #6b7280;">Lưu thẳng vào Flash
+                thiết bị ESP32.</p>
+
+            <div class="input-group">
+                <label>Mực nước tối đa (ml):</label>
+                <input type="number" id="w-max" placeholder="VD: 150">
+            </div>
+            <button onclick="updateThreshold('water')">Cập nhật Ngưỡng
+                Nước</button>
+
+            <div class="input-group">
+                <label>Khoảng cách Min (cm):</label>
+                <input type="number" id="d-min" placeholder="VD: 10.5"
+                    step="0.1">
+            </div>
+            <div class="input-group">
+                <label>Khoảng cách Max (cm):</label>
+                <input type="number" id="d-max" placeholder="VD: 50.0"
+                    step="0.1">
+            </div>
+            <button onclick="updateThreshold('distance')"
+                style="background: #059669;">Cập nhật Ngưỡng Khoảng
+                Cách</button>
+        </div>
+
+        <script>
+        const API = "http://localhost:8080/api";
+
+        async function updateThreshold(type) {
+            let bodyData = { isActive: true };
+
+            if (type === 'water') {
+                bodyData.minValue = 0;
+                bodyData.maxValue = parseFloat(document.getElementById('w-max').value);
+            } else if (type === 'distance') {
+                bodyData.minValue = parseFloat(document.getElementById('d-min').value);
+                bodyData.maxValue = parseFloat(document.getElementById('d-max').value);
+            }
+
+            try {
+                const res = await fetch(`${API}/thresholds/${type}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(bodyData)
+                });
+                if(res.ok) alert(`✅ Cập nhật thành công! Đã gửi lệnh xuống ESP32.`);
+                else alert("❌ Lỗi Server!");
+            } catch (err) {
+                alert("❌ Lỗi kết nối đến Server!");
+            }
+        }
+
+        setInterval(async () => {
+            const res = await fetch(`${API}/sensors`);
+            const data = await res.json();
+            document.getElementById('w').innerText = data.water;
+            document.getElementById('d').innerText = data.distance;
+            
+            const qEl = document.getElementById('q');
+            if(data.quake) {
+                qEl.innerText = "🚨 CÓ CẢNH BÁO / RUNG CHẤN!";
+                qEl.className = "alert";
+            } else {
+                qEl.innerText = "An toàn";
+                qEl.className = "";
+            }
+        }, 2000);
+    </script>
+    </body>
+</html>

@@ -351,7 +351,7 @@ CONFIG_PARTITION_TABLE_MD5=y
 #
 CONFIG_WIFI_SSID="QUOC_HOC"
 CONFIG_WIFI_PASSWORD="12341233"
-CONFIG_MQTT_BROKER_URI="mqtt://broker.emqx.io"
+CONFIG_MQTT_BROKER_URI="mqtt://broker.hivemq.com"
 CONFIG_MQTT_TOPIC_SENSOR="sensor/flood_earthquake"
 CONFIG_MQTT_TOPIC_COMMAND="sensor/flood_earthquake/commands"
 # end of Flood & Earthquake Sensor Config
